@@ -1,0 +1,42 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "medcool-946c0",
+          "appId": "1:34789530829:android:4076ae3154c78c59461d84",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "medcool-946c0",
+          "appId": "1:34789530829:ios:5c42fa0c9a849963461d84",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "medcool-946c0",
+          "configurations": {
+            "android": "1:34789530829:android:4076ae3154c78c59461d84",
+            "ios": "1:34789530829:ios:5c42fa0c9a849963461d84",
+            "web": "1:34789530829:web:2135a0bfeeb0529d461d84"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "source": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "frameworksBackend": {
+      "region": "asia-east1"
+    }
+  }
+}

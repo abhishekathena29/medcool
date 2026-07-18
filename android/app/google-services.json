@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "34789530829",
+    "project_id": "medcool-946c0",
+    "storage_bucket": "medcool-946c0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:34789530829:android:4076ae3154c78c59461d84",
+        "android_client_info": {
+          "package_name": "com.example.medcool"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApbsUq2Dn22iZ3tIhrk15x2olZ7vHANmM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
