@@ -347,15 +347,18 @@ class _WebAlertRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      alert.title,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: iconColor,
+                    Expanded(
+                      child: Text(
+                        alert.title,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: iconColor,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 12),
                     Text(
                       alert.timeAgo,
                       style: TextStyle(fontSize: 12, color: AppColors.outline),
@@ -462,15 +465,18 @@ class _StandardLogRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.onSurfaceVariant,
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.onSurfaceVariant,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 12),
                       Text(
                         time,
                         style: TextStyle(

@@ -190,7 +190,7 @@ class _ProfileCard extends StatelessWidget {
                   email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Color(0xFFC7D7D3)),
+                  style: const TextStyle(color: Colors.white70),
                 ),
                 const SizedBox(height: 10),
                 Container(

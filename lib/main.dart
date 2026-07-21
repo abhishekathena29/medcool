@@ -36,10 +36,15 @@ class MedCoolApp extends StatelessWidget {
   const MedCoolApp({
     super.key,
     required this.medicineRepository,
+    this.readingsRepository,
     this.authProvider,
   });
 
   final MedicineRepository medicineRepository;
+
+  /// Optional override for the sensor-readings source. Production uses
+  /// Firestore; tests inject a fake so they don't need a live Firebase app.
+  final ReadingsRepository? readingsRepository;
   final AuthProvider? authProvider;
 
   @override
@@ -48,7 +53,9 @@ class MedCoolApp extends StatelessWidget {
       providers: [
         Provider<MedicineRepository>.value(value: medicineRepository),
         Provider<ReadingsRepository>(
-          create: (_) => FirestoreReadingsRepository(FirebaseFirestore.instance),
+          create: (_) =>
+              readingsRepository ??
+              FirestoreReadingsRepository(FirebaseFirestore.instance),
         ),
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => authProvider ?? AuthProvider(),

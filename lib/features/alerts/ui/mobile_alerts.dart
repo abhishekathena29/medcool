@@ -184,13 +184,17 @@ class _AlertCard extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                isCritical ? 'CRITICAL FAILURE' : 'WARNING',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 2,
-                                  color: labelColor,
+                              Flexible(
+                                child: Text(
+                                  isCritical ? 'CRITICAL FAILURE' : 'WARNING',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 2,
+                                    color: labelColor,
+                                  ),
                                 ),
                               ),
                               if (isCritical && alert.id == '1') ...[

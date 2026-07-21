@@ -3,8 +3,13 @@ import 'package:medcool/core/constants/app_colors.dart';
 import 'package:medcool/core/models/compartment.dart';
 
 /// Renders both device sections side by side, mirroring the hardware layout:
-/// a narrow cooling block on the left and a wider ambient ("normal") block on
-/// the right, separated by a white gap. Stacks vertically on narrow screens.
+/// a narrow cooling block (1 column) on the left and a wider ambient
+/// ("normal") block (3 columns) on the right, separated by a white gap.
+///
+/// A single [LayoutBuilder] computes one uniform cell size for both sections
+/// so their rows line up horizontally, exactly like the physical drawing. No
+/// nested [LayoutBuilder]/`IntrinsicHeight` — the whole grid is laid out with
+/// explicit sizes.
 class CompartmentSections extends StatelessWidget {
   const CompartmentSections({
     super.key,
@@ -29,78 +34,64 @@ class CompartmentSections extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cooling = _SectionBlock(
-          title: 'Cooling',
-          subtitle: '2–8°C zone',
-          icon: Icons.ac_unit_rounded,
-          accent: AppColors.zoneVLow,
-          slots: coolingSlots,
-          columns: coolingColumns,
-          // Cooling cells are taller than wide, like the tall left block.
-          childAspectRatio: 0.82,
-          selectedSlotId: selectedSlotId,
-          onSlotTap: onSlotTap,
-          spacing: spacing,
-        );
-        final normal = _SectionBlock(
-          title: 'Normal',
-          subtitle: 'Ambient storage',
-          icon: Icons.inventory_2_outlined,
-          accent: AppColors.zoneAmbient,
-          slots: normalSlots,
-          columns: normalColumns,
-          childAspectRatio: 1,
-          selectedSlotId: selectedSlotId,
-          onSlotTap: onSlotTap,
-          spacing: spacing,
-        );
+        final totalColumns = coolingColumns + normalColumns;
+        // White gap between the two physical sections.
+        final gap = spacing * 2.4;
+        final innerSpacing =
+            spacing * (coolingColumns - 1) + spacing * (normalColumns - 1);
+        // One uniform, near-square cell shared by both sections.
+        final cell =
+            ((constraints.maxWidth - gap - innerSpacing) / totalColumns)
+                .clamp(28.0, 200.0);
+        final cellHeight = cell * 1.02;
 
-        // Stack the two sections when there isn't enough room to sit them
-        // side by side comfortably.
-        if (constraints.maxWidth < 520) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              cooling,
-              SizedBox(height: spacing * 2),
-              const _Divider(horizontal: true),
-              SizedBox(height: spacing * 2),
-              normal,
-            ],
-          );
-        }
+        final coolingWidth =
+            cell * coolingColumns + spacing * (coolingColumns - 1);
+        final normalWidth =
+            cell * normalColumns + spacing * (normalColumns - 1);
 
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Left cooling block: roughly one third of the normal block's
-              // width (1 column vs 3), matching the hardware proportions.
-              Expanded(flex: coolingColumns, child: cooling),
-              SizedBox(width: spacing * 2),
-              const _Divider(horizontal: false),
-              SizedBox(width: spacing * 2),
-              Expanded(flex: normalColumns, child: normal),
-            ],
-          ),
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: coolingWidth,
+              child: _SectionBlock(
+                title: 'Cooling',
+                subtitle: '2–8°C zone',
+                icon: Icons.ac_unit_rounded,
+                accent: AppColors.zoneVLow,
+                slots: coolingSlots,
+                columns: coolingColumns,
+                cellWidth: cell,
+                cellHeight: cellHeight,
+                spacing: spacing,
+                selectedSlotId: selectedSlotId,
+                onSlotTap: onSlotTap,
+              ),
+            ),
+            SizedBox(width: gap),
+            SizedBox(
+              width: normalWidth,
+              child: _SectionBlock(
+                title: 'Normal',
+                subtitle: 'Ambient storage',
+                icon: Icons.inventory_2_outlined,
+                accent: AppColors.zoneAmbient,
+                slots: normalSlots,
+                columns: normalColumns,
+                cellWidth: cell,
+                cellHeight: cellHeight,
+                spacing: spacing,
+                selectedSlotId: selectedSlotId,
+                onSlotTap: onSlotTap,
+              ),
+            ),
+          ],
         );
       },
     );
-  }
-}
-
-/// The white gap that separates the two physical sections.
-class _Divider extends StatelessWidget {
-  const _Divider({required this.horizontal});
-
-  final bool horizontal;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = AppColors.outlineVariant.withValues(alpha: 0.4);
-    return horizontal
-        ? Divider(height: 1, thickness: 1, color: color)
-        : VerticalDivider(width: 1, thickness: 1, color: color);
   }
 }
 
@@ -112,10 +103,11 @@ class _SectionBlock extends StatelessWidget {
     required this.accent,
     required this.slots,
     required this.columns,
-    required this.childAspectRatio,
+    required this.cellWidth,
+    required this.cellHeight,
+    required this.spacing,
     required this.selectedSlotId,
     required this.onSlotTap,
-    required this.spacing,
   });
 
   final String title;
@@ -124,15 +116,17 @@ class _SectionBlock extends StatelessWidget {
   final Color accent;
   final List<Compartment> slots;
   final int columns;
-  final double childAspectRatio;
+  final double cellWidth;
+  final double cellHeight;
+  final double spacing;
   final String? selectedSlotId;
   final ValueChanged<String> onSlotTap;
-  final double spacing;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
@@ -147,75 +141,83 @@ class _SectionBlock extends StatelessWidget {
               child: Icon(icon, size: 18, color: accent),
             ),
             const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.brandDark,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.brandDark,
+                    ),
                   ),
-                ),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onSurfaceVariant,
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
         const SizedBox(height: 14),
-        CompartmentGrid(
+        _SlotGrid(
           slots: slots,
+          columns: columns,
+          cellWidth: cellWidth,
+          cellHeight: cellHeight,
+          spacing: spacing,
           selectedSlotId: selectedSlotId,
           onSlotTap: onSlotTap,
-          crossAxisCount: columns,
-          childAspectRatio: childAspectRatio,
-          spacing: spacing,
         ),
       ],
     );
   }
 }
 
-class CompartmentGrid extends StatelessWidget {
-  const CompartmentGrid({
-    super.key,
+/// A grid of compartment cells laid out with explicit sizes (rows of cells),
+/// so it can be composed safely inside other flex/scroll widgets.
+class _SlotGrid extends StatelessWidget {
+  const _SlotGrid({
     required this.slots,
-    this.selectedSlotId,
+    required this.columns,
+    required this.cellWidth,
+    required this.cellHeight,
+    required this.spacing,
+    required this.selectedSlotId,
     required this.onSlotTap,
-    this.crossAxisCount = 5,
-    this.childAspectRatio = 1,
-    this.spacing = 10,
   });
 
   final List<Compartment> slots;
+  final int columns;
+  final double cellWidth;
+  final double cellHeight;
+  final double spacing;
   final String? selectedSlotId;
   final ValueChanged<String> onSlotTap;
-  final int crossAxisCount;
-
-  /// Cell width / height. 1 = square, < 1 = taller than wide.
-  final double childAspectRatio;
-  final double spacing;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cols = crossAxisCount;
-        final cellWidth = (constraints.maxWidth - spacing * (cols - 1)) / cols;
-        final cellHeight = cellWidth / childAspectRatio;
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: slots.map((slot) {
-            return SizedBox(
+    final rows = <Widget>[];
+    for (var i = 0; i < slots.length; i += columns) {
+      final cells = <Widget>[];
+      for (var c = 0; c < columns; c++) {
+        final index = i + c;
+        if (c > 0) cells.add(SizedBox(width: spacing));
+        if (index < slots.length) {
+          final slot = slots[index];
+          cells.add(
+            SizedBox(
               width: cellWidth,
               height: cellHeight,
               child: _SlotCell(
@@ -223,10 +225,19 @@ class CompartmentGrid extends StatelessWidget {
                 isSelected: slot.slotId == selectedSlotId,
                 onTap: () => onSlotTap(slot.slotId),
               ),
-            );
-          }).toList(),
-        );
-      },
+            ),
+          );
+        } else {
+          cells.add(SizedBox(width: cellWidth));
+        }
+      }
+      if (rows.isNotEmpty) rows.add(SizedBox(height: spacing));
+      rows.add(Row(mainAxisSize: MainAxisSize.min, children: cells));
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: rows,
     );
   }
 }

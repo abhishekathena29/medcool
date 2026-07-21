@@ -24,11 +24,7 @@ class WebDashboard extends StatelessWidget {
                 padding: const EdgeInsets.all(32),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFF12323A),
-                      Color(0xFF285F59),
-                      Color(0xFFCC9250),
-                    ],
+                    colors: [AppColors.brandDark, AppColors.brandMid],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -401,7 +397,7 @@ class _ReadingsBlock extends StatelessWidget {
     final r = reading!;
     final spoilageColor = switch (r.spoilageLevel) {
       SpoilageLevel.high => AppColors.error,
-      SpoilageLevel.medium => const Color(0xFFCC9250),
+      SpoilageLevel.medium => AppColors.accent,
       SpoilageLevel.low => const Color(0xFF2E7D32),
       _ => AppColors.onSurfaceVariant,
     };

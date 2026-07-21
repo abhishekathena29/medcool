@@ -113,6 +113,14 @@ class AuthProvider extends ChangeNotifier {
     });
   }
 
+  /// Clears any pending error message (e.g. when switching between the
+  /// login and sign-up forms).
+  void clearError() {
+    if (_errorMessage == null) return;
+    _errorMessage = null;
+    notifyListeners();
+  }
+
   Future<void> signOut() async {
     await _profileSubscription?.cancel();
     _profileSubscription = null;

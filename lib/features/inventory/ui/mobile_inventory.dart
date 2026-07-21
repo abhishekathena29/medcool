@@ -24,13 +24,17 @@ class MobileInventory extends StatelessWidget {
               const SizedBox(height: 20),
               Row(
                 children: [
-                  Text(
-                    'Compartment Matrix',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                  Expanded(
+                    child: Text(
+                      'Compartment Matrix',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 12),
                   Text(
                     selectedSlotId,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -82,7 +86,7 @@ class _SummaryCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF12323A), Color(0xFF285F59)],
+          colors: [AppColors.brandDark, AppColors.brandMid],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -111,7 +115,7 @@ class _SummaryCard extends StatelessWidget {
             minHeight: 10,
             borderRadius: BorderRadius.circular(999),
             backgroundColor: Colors.white.withValues(alpha: 0.18),
-            color: const Color(0xFFD8A25E),
+            color: Colors.white,
           ),
         ],
       ),

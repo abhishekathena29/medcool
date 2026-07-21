@@ -120,7 +120,7 @@ class _HeroCard extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF12323A), Color(0xFF285F59)],
+          colors: [AppColors.brandDark, AppColors.brandMid],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -133,7 +133,7 @@ class _HeroCard extends StatelessWidget {
             provider.deviceName,
             style: Theme.of(
               context,
-            ).textTheme.labelLarge?.copyWith(color: const Color(0xFFD8E8E3)),
+            ).textTheme.labelLarge?.copyWith(color: Colors.white70),
           ),
           const SizedBox(height: 8),
           Text(

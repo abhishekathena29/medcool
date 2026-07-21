@@ -106,7 +106,7 @@ class WebTopAppBar extends StatelessWidget implements PreferredSizeWidget {
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEFF5F1),
+                  color: AppColors.surfaceContainerHigh,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Row(

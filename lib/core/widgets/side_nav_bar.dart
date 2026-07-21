@@ -19,7 +19,12 @@ class SideNavBar extends StatelessWidget {
       builder: (context, auth, _) {
         return Container(
           width: 280,
-          color: const Color(0xFFEEF3ED),
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            border: Border(
+              right: BorderSide(color: AppColors.outlineVariant),
+            ),
+          ),
           child: Column(
             children: [
               const SizedBox(height: 28),
@@ -28,7 +33,7 @@ class SideNavBar extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF12323A),
+                    color: AppColors.brandDark,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Row(
@@ -111,8 +116,9 @@ class SideNavBar extends StatelessWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: AppColors.outlineVariant),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,7 +173,9 @@ class _NavItem extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
+            color: isSelected
+                ? AppColors.surfaceContainerHigh
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(18),
           ),
           child: Row(
