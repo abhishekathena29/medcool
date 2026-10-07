@@ -2,242 +2,205 @@ import 'package:flutter/material.dart';
 import 'package:medcool/core/constants/app_colors.dart';
 import 'package:medcool/core/models/compartment.dart';
 
-/// Renders both device sections side by side, mirroring the hardware layout:
-/// a narrow cooling block (1 column) on the left and a wider ambient
-/// ("normal") block (3 columns) on the right, separated by a white gap.
+/// Renders the device layout: one tall cooling compartment on the left and a
+/// grid of ambient ("normal") compartments on the right.
 ///
-/// A single [LayoutBuilder] computes one uniform cell size for both sections
-/// so their rows line up horizontally, exactly like the physical drawing. No
-/// nested [LayoutBuilder]/`IntrinsicHeight` — the whole grid is laid out with
-/// explicit sizes.
+/// Cell sizes are computed from both the available width and — when bounded —
+/// the available height, so the whole layout fits on screen without scrolling.
 class CompartmentSections extends StatelessWidget {
   const CompartmentSections({
     super.key,
-    required this.coolingSlots,
+    required this.cooling,
     required this.normalSlots,
-    required this.coolingColumns,
     required this.normalColumns,
-    this.selectedSlotId,
     required this.onSlotTap,
     this.spacing = 12,
+    this.coolingInfo,
+    this.normalInfo,
   });
 
-  final List<Compartment> coolingSlots;
+  final Compartment cooling;
   final List<Compartment> normalSlots;
-  final int coolingColumns;
   final int normalColumns;
-  final String? selectedSlotId;
   final ValueChanged<String> onSlotTap;
   final double spacing;
+
+  /// Live readings shown under each section name, e.g. `29.3°C`.
+  final String? coolingInfo;
+  final String? normalInfo;
+
+  static const double _headerHeight = 44;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final totalColumns = coolingColumns + normalColumns;
-        // White gap between the two physical sections.
-        final gap = spacing * 2.4;
-        final innerSpacing =
-            spacing * (coolingColumns - 1) + spacing * (normalColumns - 1);
-        // One uniform, near-square cell shared by both sections.
-        final cell =
-            ((constraints.maxWidth - gap - innerSpacing) / totalColumns)
-                .clamp(28.0, 200.0);
-        final cellHeight = cell * 1.02;
+        final rows = (normalSlots.length / normalColumns).ceil();
+        final gap = spacing * 2;
+        // The cooling column is as wide as one normal column.
+        final columns = normalColumns + 1;
 
-        final coolingWidth =
-            cell * coolingColumns + spacing * (coolingColumns - 1);
+        var cellWidth =
+            (constraints.maxWidth - gap - spacing * (normalColumns - 1)) /
+            columns;
+        // Narrow cells (phones) get taller proportions and terser content.
+        final dense = cellWidth < 110;
+        var cellHeight = constraints.hasBoundedHeight
+            ? (constraints.maxHeight - _headerHeight - spacing * (rows - 1)) /
+                  rows
+            : cellWidth * (dense ? 1.0 : 0.85);
+
+        // Keep cells from getting too tall on wide screens, or too squat on
+        // short ones (in which case narrow them so the grid still fits).
+        if (cellHeight > cellWidth) cellHeight = cellWidth;
+        if (cellHeight < cellWidth * 0.55) cellWidth = cellHeight / 0.55;
+        cellWidth = cellWidth.clamp(48.0, 240.0);
+        cellHeight = cellHeight.clamp(56.0, 240.0);
+
+        final gridHeight = cellHeight * rows + spacing * (rows - 1);
         final normalWidth =
-            cell * normalColumns + spacing * (normalColumns - 1);
+            cellWidth * normalColumns + spacing * (normalColumns - 1);
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: coolingWidth,
-              child: _SectionBlock(
-                title: 'Cooling',
-                subtitle: '2–8°C zone',
-                icon: Icons.ac_unit_rounded,
-                accent: AppColors.zoneVLow,
-                slots: coolingSlots,
-                columns: coolingColumns,
-                cellWidth: cell,
-                cellHeight: cellHeight,
-                spacing: spacing,
-                selectedSlotId: selectedSlotId,
-                onSlotTap: onSlotTap,
+        return Center(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: cellWidth,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SectionLabel(
+                      title: 'Cooling',
+                      subtitle: coolingInfo,
+                      color: AppColors.zoneVLow,
+                    ),
+                    SizedBox(
+                      height: gridHeight,
+                      child: _SlotCell(
+                        slot: cooling,
+                        label: dense ? null : 'Cooling',
+                        tall: true,
+                        dense: dense,
+                        onTap: () => onSlotTap(cooling.slotId),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            SizedBox(width: gap),
-            SizedBox(
-              width: normalWidth,
-              child: _SectionBlock(
-                title: 'Normal',
-                subtitle: 'Ambient storage',
-                icon: Icons.inventory_2_outlined,
-                accent: AppColors.zoneAmbient,
-                slots: normalSlots,
-                columns: normalColumns,
-                cellWidth: cell,
-                cellHeight: cellHeight,
-                spacing: spacing,
-                selectedSlotId: selectedSlotId,
-                onSlotTap: onSlotTap,
+              SizedBox(width: gap),
+              SizedBox(
+                width: normalWidth,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _SectionLabel(
+                      title: 'Normal',
+                      subtitle: normalInfo,
+                      color: AppColors.zoneAmbient,
+                    ),
+                    for (var r = 0; r < rows; r++) ...[
+                      if (r > 0) SizedBox(height: spacing),
+                      Row(
+                        children: [
+                          for (var c = 0; c < normalColumns; c++) ...[
+                            if (c > 0) SizedBox(width: spacing),
+                            SizedBox(
+                              width: cellWidth,
+                              height: cellHeight,
+                              child: _cellAt(r * normalColumns + c, dense),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
-}
 
-class _SectionBlock extends StatelessWidget {
-  const _SectionBlock({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.accent,
-    required this.slots,
-    required this.columns,
-    required this.cellWidth,
-    required this.cellHeight,
-    required this.spacing,
-    required this.selectedSlotId,
-    required this.onSlotTap,
-  });
-
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color accent;
-  final List<Compartment> slots;
-  final int columns;
-  final double cellWidth;
-  final double cellHeight;
-  final double spacing;
-  final String? selectedSlotId;
-  final ValueChanged<String> onSlotTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 30,
-              height: 30,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: Icon(icon, size: 18, color: accent),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.brandDark,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        _SlotGrid(
-          slots: slots,
-          columns: columns,
-          cellWidth: cellWidth,
-          cellHeight: cellHeight,
-          spacing: spacing,
-          selectedSlotId: selectedSlotId,
-          onSlotTap: onSlotTap,
-        ),
-      ],
+  Widget _cellAt(int index, bool dense) {
+    if (index >= normalSlots.length) return const SizedBox.shrink();
+    final slot = normalSlots[index];
+    return _SlotCell(
+      slot: slot,
+      label: slot.slotId,
+      dense: dense,
+      onTap: () => onSlotTap(slot.slotId),
     );
   }
 }
 
-/// A grid of compartment cells laid out with explicit sizes (rows of cells),
-/// so it can be composed safely inside other flex/scroll widgets.
-class _SlotGrid extends StatelessWidget {
-  const _SlotGrid({
-    required this.slots,
-    required this.columns,
-    required this.cellWidth,
-    required this.cellHeight,
-    required this.spacing,
-    required this.selectedSlotId,
-    required this.onSlotTap,
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({
+    required this.title,
+    required this.color,
+    this.subtitle,
   });
 
-  final List<Compartment> slots;
-  final int columns;
-  final double cellWidth;
-  final double cellHeight;
-  final double spacing;
-  final String? selectedSlotId;
-  final ValueChanged<String> onSlotTap;
+  final String title;
+  final String? subtitle;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < slots.length; i += columns) {
-      final cells = <Widget>[];
-      for (var c = 0; c < columns; c++) {
-        final index = i + c;
-        if (c > 0) cells.add(SizedBox(width: spacing));
-        if (index < slots.length) {
-          final slot = slots[index];
-          cells.add(
-            SizedBox(
-              width: cellWidth,
-              height: cellHeight,
-              child: _SlotCell(
-                slot: slot,
-                isSelected: slot.slotId == selectedSlotId,
-                onTap: () => onSlotTap(slot.slotId),
-              ),
+    return SizedBox(
+      height: CompartmentSections._headerHeight,
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onSurface,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          );
-        } else {
-          cells.add(SizedBox(width: cellWidth));
-        }
-      }
-      if (rows.isNotEmpty) rows.add(SizedBox(height: spacing));
-      rows.add(Row(mainAxisSize: MainAxisSize.min, children: cells));
-    }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: rows,
+            if (subtitle != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 16, top: 2),
+                child: Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -245,39 +208,48 @@ class _SlotGrid extends StatelessWidget {
 class _SlotCell extends StatelessWidget {
   const _SlotCell({
     required this.slot,
-    required this.isSelected,
+    required this.label,
     required this.onTap,
+    this.tall = false,
+    this.dense = false,
   });
 
   final Compartment slot;
-  final bool isSelected;
+
+  /// Header text; null shows only the icon (used when space is tight).
+  final String? label;
   final VoidCallback onTap;
+  final bool tall;
+  final bool dense;
+
+  static const _maxListedNames = 4;
 
   bool get _isCooling => slot.section == CompartmentSection.cooling;
+  bool get _isEmpty => slot.state == SlotState.empty;
 
   Color get _bgColor {
     switch (slot.state) {
       case SlotState.empty:
-        // Empty cooling slots keep a cool frost tint so the two sections stay
-        // visually distinct even when nothing is stored.
-        return _isCooling ? const Color(0xFFEAF4FB) : const Color(0xFFF4F1EA);
+        return _isCooling
+            ? AppColors.zoneVLowSoft
+            : AppColors.surfaceContainerLow;
       case SlotState.occupiedVLow:
-        return const Color(0xFFE3F2FB);
+        return AppColors.zoneVLowSoft;
       case SlotState.occupiedLow:
-        return const Color(0xFFE6F3EA);
+        return AppColors.zoneLowSoft;
       case SlotState.alert:
-        return const Color(0xFFFCE3D7);
+        return AppColors.errorContainer;
     }
   }
 
-  Color get _dotColor {
+  Color get _accent {
     switch (slot.state) {
       case SlotState.empty:
-        return _isCooling ? AppColors.zoneVLow : AppColors.outlineVariant;
+        return _isCooling ? AppColors.zoneVLow : AppColors.outline;
       case SlotState.occupiedVLow:
-        return const Color(0xFF2A7AB0);
+        return AppColors.zoneVLow;
       case SlotState.occupiedLow:
-        return const Color(0xFF2E7D32);
+        return AppColors.zoneLow;
       case SlotState.alert:
         return AppColors.error;
     }
@@ -285,113 +257,147 @@ class _SlotCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isEmpty = slot.state == SlotState.empty;
+    final radius = BorderRadius.circular(14);
     return Material(
-      color: Colors.transparent,
+      color: _bgColor,
+      borderRadius: radius,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.all(10),
+        borderRadius: radius,
+        hoverColor: AppColors.primary.withValues(alpha: 0.04),
+        child: Container(
+          padding: EdgeInsets.all(dense ? 8 : 10),
           decoration: BoxDecoration(
-            color: _bgColor,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: radius,
             border: Border.all(
-              color: isSelected ? AppColors.brandDark : Colors.transparent,
-              width: 2,
+              color: _isEmpty
+                  ? AppColors.outlineVariant
+                  : _accent.withValues(alpha: 0.25),
             ),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: AppColors.brandDark.withValues(alpha: 0.18),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
-                    ),
-                  ]
-                : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Flexible(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_isCooling) ...[
-                          const Icon(
-                            Icons.ac_unit_rounded,
-                            size: 13,
-                            color: AppColors.zoneVLow,
-                          ),
-                          const SizedBox(width: 3),
-                        ],
-                        Flexible(
-                          child: Text(
-                            slot.slotId,
+                  if (_isCooling) ...[
+                    const Icon(
+                      Icons.ac_unit_rounded,
+                      size: 14,
+                      color: AppColors.zoneVLow,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    child: label == null
+                        ? const SizedBox.shrink()
+                        : Text(
+                            label!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.brandDark,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.onSurface,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
                   ),
                   if (slot.medicineCount > 1)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _dotColor,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '${slot.medicineCount}',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white,
-                        ),
-                      ),
-                    )
-                  else
+                    _CountBadge(count: slot.medicineCount, color: _accent)
+                  else if (!_isEmpty)
                     Container(
                       width: 8,
                       height: 8,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: _dotColor,
+                        color: _accent,
                       ),
                     ),
                 ],
               ),
-              Align(
-                alignment: Alignment.bottomLeft,
-                child: Text(
-                  isEmpty ? 'Empty' : (slot.medicineName ?? 'Filled'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: isEmpty
-                        ? AppColors.onSurfaceVariant
-                        : AppColors.onSurface,
-                  ),
-                ),
+              Expanded(
+                child: _isEmpty
+                    ? Center(
+                        child: Icon(
+                          Icons.add_rounded,
+                          size: tall ? 28 : 20,
+                          color: AppColors.outline,
+                        ),
+                      )
+                    : Align(
+                        alignment: Alignment.bottomLeft,
+                        child: tall && slot.medicineNames.isNotEmpty
+                            ? _nameList()
+                            : _name(
+                                slot.medicineName ?? 'Filled',
+                                dense ? 1 : 2,
+                              ),
+                      ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The tall cooling cell has room to list what it holds.
+  Widget _nameList() {
+    final names = slot.medicineNames;
+    final shown = names.take(_maxListedNames);
+    final extra = names.length - _maxListedNames;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final name in shown) _name(name, 1),
+        if (extra > 0)
+          Text(
+            '+$extra more',
+            style: const TextStyle(
+              fontSize: 11,
+              color: AppColors.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _name(String text, int maxLines) {
+    return Text(
+      text,
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: dense ? 11 : 12,
+        height: 1.35,
+        fontWeight: FontWeight.w600,
+        color: AppColors.onSurface,
+      ),
+    );
+  }
+}
+
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count, required this.color});
+
+  final int count;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '$count',
+        style: const TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
         ),
       ),
     );

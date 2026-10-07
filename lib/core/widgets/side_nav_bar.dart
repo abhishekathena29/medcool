@@ -8,141 +8,156 @@ class SideNavBar extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.collapsed = false,
   });
+
+  static const double expandedWidth = 240;
+  static const double collapsedWidth = 72;
+  static const Duration animationDuration = Duration(milliseconds: 220);
 
   final int currentIndex;
   final ValueChanged<int> onTap;
+  final bool collapsed;
+
+  static const _items = [
+    (Icons.dashboard_outlined, Icons.dashboard, 'Dashboard'),
+    (Icons.grid_view_outlined, Icons.grid_view_rounded, 'Inventory'),
+    (Icons.notifications_active_outlined, Icons.notifications_active, 'Alerts'),
+    (Icons.settings_outlined, Icons.settings, 'Settings'),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<AuthProvider>(
-      builder: (context, auth, _) {
-        return Container(
-          width: 280,
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(
-              right: BorderSide(color: AppColors.outlineVariant),
+    return AnimatedContainer(
+      duration: animationDuration,
+      curve: Curves.easeOutCubic,
+      width: collapsed ? collapsedWidth : expandedWidth,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(right: BorderSide(color: AppColors.outlineVariant)),
+      ),
+      // Labels are shown based on the live (animating) width so nothing
+      // overflows mid-transition.
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final showLabels = constraints.maxWidth >= 160;
+          return Consumer<AuthProvider>(
+            builder: (context, auth, _) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 24),
+                  _Brand(showLabel: showLabels),
+                  const SizedBox(height: 28),
+                  for (var i = 0; i < _items.length; i++)
+                    _NavItem(
+                      icon: _items[i].$1,
+                      activeIcon: _items[i].$2,
+                      label: _items[i].$3,
+                      showLabel: showLabels,
+                      isSelected: currentIndex == i,
+                      onTap: () => onTap(i),
+                    ),
+                  const Spacer(),
+                  _Profile(
+                    name: auth.displayName,
+                    email: auth.email,
+                    showLabel: showLabels,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Round handle that sits on the side nav's right edge and toggles it.
+class SideNavToggle extends StatelessWidget {
+  const SideNavToggle({
+    super.key,
+    required this.collapsed,
+    required this.onPressed,
+  });
+
+  final bool collapsed;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: collapsed ? 'Expand menu' : 'Collapse menu',
+      child: Material(
+        color: AppColors.surface,
+        shape: const CircleBorder(
+          side: BorderSide(color: AppColors.outlineVariant),
+        ),
+        elevation: 1,
+        shadowColor: Colors.black26,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: AnimatedRotation(
+              turns: collapsed ? 0.5 : 0,
+              duration: SideNavBar.animationDuration,
+              child: const Icon(
+                Icons.chevron_left_rounded,
+                size: 18,
+                color: AppColors.onSurfaceVariant,
+              ),
             ),
           ),
-          child: Column(
-            children: [
-              const SizedBox(height: 28),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: AppColors.brandDark,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 50,
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: const Icon(
-                          Icons.medication_liquid,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'MedCool',
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              auth.deviceName.isEmpty
-                                  ? 'No device linked'
-                                  : auth.deviceName,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: Colors.white.withValues(alpha: 0.78),
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Brand extends StatelessWidget {
+  const _Brand({required this.showLabel});
+
+  final bool showLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final logo = Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: AppColors.brandDark,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Icon(Icons.medication_liquid, color: Colors.white, size: 20),
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: showLabel ? 16 : 0),
+      child: Row(
+        mainAxisAlignment: showLabel
+            ? MainAxisAlignment.start
+            : MainAxisAlignment.center,
+        children: [
+          logo,
+          if (showLabel) ...[
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'MedCool',
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 32),
-              _NavItem(
-                icon: Icons.dashboard_outlined,
-                activeIcon: Icons.dashboard,
-                label: 'Dashboard',
-                isSelected: currentIndex == 0,
-                onTap: () => onTap(0),
-              ),
-              _NavItem(
-                icon: Icons.grid_view_outlined,
-                activeIcon: Icons.grid_view_rounded,
-                label: 'Inventory',
-                isSelected: currentIndex == 1,
-                onTap: () => onTap(1),
-              ),
-              _NavItem(
-                icon: Icons.notifications_active_outlined,
-                activeIcon: Icons.notifications_active,
-                label: 'Alerts',
-                isSelected: currentIndex == 2,
-                onTap: () => onTap(2),
-              ),
-              _NavItem(
-                icon: Icons.settings_outlined,
-                activeIcon: Icons.settings,
-                label: 'Settings',
-                isSelected: currentIndex == 3,
-                onTap: () => onTap(3),
-              ),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: AppColors.outlineVariant),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        auth.displayName,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        auth.email,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -152,6 +167,7 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.activeIcon,
     required this.label,
+    required this.showLabel,
     required this.isSelected,
     required this.onTap,
   });
@@ -159,46 +175,117 @@ class _NavItem extends StatelessWidget {
   final IconData icon;
   final IconData activeIcon;
   final String label;
+  final bool showLabel;
   final bool isSelected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? AppColors.surfaceContainerHigh
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                isSelected ? activeIcon : icon,
-                color: isSelected
-                    ? AppColors.primary
-                    : AppColors.onSurfaceVariant,
-              ),
+    final color = isSelected ? AppColors.primary : AppColors.onSurfaceVariant;
+    final item = InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.surfaceContainerHigh : null,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisAlignment: showLabel
+              ? MainAxisAlignment.start
+              : MainAxisAlignment.center,
+          children: [
+            Icon(isSelected ? activeIcon : icon, size: 22, color: color),
+            if (showLabel) ...[
               const SizedBox(width: 12),
-              Text(
-                label,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.onSurfaceVariant,
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: color,
+                  ),
                 ),
               ),
             ],
-          ),
+          ],
         ),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: showLabel ? item : Tooltip(message: label, child: item),
+    );
+  }
+}
+
+class _Profile extends StatelessWidget {
+  const _Profile({
+    required this.name,
+    required this.email,
+    required this.showLabel,
+  });
+
+  final String name;
+  final String email;
+  final bool showLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final avatar = CircleAvatar(
+      radius: 18,
+      backgroundColor: AppColors.surfaceContainerHigh,
+      child: Text(
+        name.isNotEmpty ? name[0].toUpperCase() : '?',
+        style: const TextStyle(
+          fontWeight: FontWeight.w700,
+          color: AppColors.primary,
+        ),
+      ),
+    );
+    if (!showLabel) {
+      return Center(
+        child: Tooltip(message: '$name\n$email', child: avatar),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          avatar,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

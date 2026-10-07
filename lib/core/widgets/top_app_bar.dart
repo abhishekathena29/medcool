@@ -61,75 +61,40 @@ class WebTopAppBar extends StatelessWidget implements PreferredSizeWidget {
   const WebTopAppBar({super.key});
 
   @override
-  Size get preferredSize => const Size.fromHeight(84);
+  Size get preferredSize => const Size.fromHeight(64);
 
   @override
   Widget build(BuildContext context) {
     return Consumer<AuthProvider>(
       builder: (context, auth, _) {
         return Container(
-          // height: preferredSize.height,
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.65),
-            border: Border(
-              bottom: BorderSide(
-                color: AppColors.outlineVariant.withValues(alpha: 0.25),
-              ),
-            ),
+          height: preferredSize.height,
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            border: Border(bottom: BorderSide(color: AppColors.outlineVariant)),
           ),
           child: Row(
             children: [
+              const Icon(
+                Icons.memory_outlined,
+                size: 18,
+                color: AppColors.onSurfaceVariant,
+              ),
+              const SizedBox(width: 8),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Connected Workspace',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${auth.displayName} • ${auth.deviceName.isEmpty ? 'No device linked' : auth.deviceName}',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
+                child: Text(
+                  auth.deviceName.isEmpty
+                      ? 'No device linked'
+                      : auth.deviceName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceContainerHigh,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.memory_outlined,
-                      color: AppColors.primary,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      auth.deviceName.isEmpty
-                          ? 'Awaiting device name'
-                          : auth.deviceName,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
               TextButton.icon(
                 onPressed: () => context.read<AuthProvider>().signOut(),
-                icon: const Icon(Icons.logout),
+                icon: const Icon(Icons.logout, size: 18),
                 label: const Text('Logout'),
               ),
             ],

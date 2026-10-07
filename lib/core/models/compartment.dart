@@ -14,6 +14,7 @@ class Compartment {
   final String? expiryDate;
   final double? temperature;
   final int medicineCount;
+  final List<String> medicineNames;
 
   const Compartment({
     required this.slotId,
@@ -24,5 +25,6 @@ class Compartment {
     this.expiryDate,
     this.temperature,
     this.medicineCount = 0,
+    this.medicineNames = const [],
   });
 }

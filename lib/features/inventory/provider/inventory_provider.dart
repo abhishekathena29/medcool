@@ -20,10 +20,9 @@ class InventoryProvider extends ChangeNotifier {
   String? _deviceName;
 
   // The device is split into two physically separate sections, mirroring the
-  // hardware layout: a narrow cooling block on the left and a wider ambient
-  // ("normal") block on the right.
-  static const int coolingColumns = 1;
-  static const int coolingRows = 3;
+  // hardware layout: a single tall cooling compartment on the left and a
+  // 3×3 ambient ("normal") block on the right.
+  static const String coolingSlotId = 'C1';
   static const int normalColumns = 3;
   static const int normalRows = 3;
 
@@ -31,25 +30,18 @@ class InventoryProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String? get selectedSlotId => _selectedSlotId;
-  int get coolingSlotCount => coolingColumns * coolingRows;
+  int get coolingSlotCount => 1;
   int get normalSlotCount => normalColumns * normalRows;
   int get totalSlots => coolingSlotCount + normalSlotCount;
   int get totalMedicines => _medicines.length;
-  int get occupiedSlots =>
-      _medicines.map((medicine) => medicine.compartmentId).toSet().length;
+  int get occupiedSlots => _medicines
+      .map((medicine) => _normalizeSlotId(medicine.compartmentId))
+      .toSet()
+      .length;
   double get occupancyRate => occupiedSlots / totalSlots;
-  double get avgTemp => _medicines.isEmpty
-      ? 4.2
-      : _medicines.map(_temperatureForMedicine).reduce((a, b) => a + b) /
-            _medicines.length;
-  String get stability =>
-      _medicines.any((medicine) => medicine.status == StockStatus.expired)
-      ? 'Attention'
-      : 'Stable';
 
-  /// Cooling compartments, top to bottom: C1, C2, C3 …
-  List<String> get coolingSlotIds =>
-      List<String>.generate(coolingSlotCount, (index) => 'C${index + 1}');
+  /// The cooling section is one combined compartment.
+  List<String> get coolingSlotIds => const [coolingSlotId];
 
   /// Ambient ("normal") compartments, row-major: N1, N2, N3 …
   List<String> get normalSlotIds =>
@@ -57,8 +49,7 @@ class InventoryProvider extends ChangeNotifier {
 
   List<String> get slotIds => [...coolingSlotIds, ...normalSlotIds];
 
-  List<Compartment> get coolingGrid =>
-      coolingSlotIds.map(_buildCompartment).toList();
+  Compartment get coolingCompartment => _buildCompartment(coolingSlotId);
 
   List<Compartment> get normalGrid =>
       normalSlotIds.map(_buildCompartment).toList();
@@ -66,10 +57,9 @@ class InventoryProvider extends ChangeNotifier {
   List<Compartment> get grid => slotIds.map(_buildCompartment).toList();
 
   /// Which physical section a slot id belongs to (cooling ids start with 'C').
-  CompartmentSection sectionForSlot(String slotId) =>
-      slotId.startsWith('C')
-          ? CompartmentSection.cooling
-          : CompartmentSection.normal;
+  CompartmentSection sectionForSlot(String slotId) => slotId.startsWith('C')
+      ? CompartmentSection.cooling
+      : CompartmentSection.normal;
 
   Compartment? get selectedCompartment {
     if (_selectedSlotId == null) return null;
@@ -127,10 +117,15 @@ class InventoryProvider extends ChangeNotifier {
   }
 
   List<Medicine> medicinesForSlot(String slotId) {
+    final target = _normalizeSlotId(slotId);
     return _medicines
-        .where((medicine) => medicine.compartmentId == slotId)
+        .where((medicine) => _normalizeSlotId(medicine.compartmentId) == target)
         .toList();
   }
+
+  /// Older data split cooling into C1–C3; those now all live in [coolingSlotId].
+  String _normalizeSlotId(String slotId) =>
+      slotId.startsWith('C') ? coolingSlotId : slotId;
 
   /// Saves a medicine into [slotId]. When [medicineId] is null a brand new
   /// medicine is added to the compartment (so a compartment can hold many);
@@ -158,10 +153,11 @@ class InventoryProvider extends ChangeNotifier {
             orElse: () => throw StateError('Medicine not found.'),
           );
     final now = DateTime.now();
+    final targetSlot = _normalizeSlotId(slotId);
     final medicine = Medicine(
       id: existing?.id ?? '',
       userId: userId,
-      compartmentId: slotId,
+      compartmentId: targetSlot,
       name: name.trim(),
       subtitle: subtitle?.trim().isEmpty == true ? null : subtitle?.trim(),
       type: type,
@@ -169,7 +165,7 @@ class InventoryProvider extends ChangeNotifier {
       expirationDate: expirationDate,
       quantity: quantity,
       unitLabel: type == MedicineType.oralTablet ? 'tabs' : 'units',
-      storageLocation: slotId,
+      storageLocation: targetSlot,
       status: _resolveStatus(
         expirationDate: expirationDate,
         quantity: quantity,
@@ -216,6 +212,7 @@ class InventoryProvider extends ChangeNotifier {
       expiryDate: DateFormat('dd MMM yyyy').format(primary.expirationDate),
       temperature: _temperatureForMedicine(primary),
       medicineCount: medicines.length,
+      medicineNames: medicines.map((medicine) => medicine.name).toList(),
     );
   }
 

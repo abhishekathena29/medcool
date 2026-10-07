@@ -2,19 +2,19 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:medcool/core/data/readings_repository.dart';
-import 'package:medcool/core/models/sensor_reading.dart';
+import 'package:medcool/core/models/device_reading.dart';
 
 class ReadingsProvider extends ChangeNotifier {
   ReadingsProvider(this._repository);
 
   final ReadingsRepository _repository;
 
-  StreamSubscription<SensorReading?>? _subscription;
-  SensorReading? _latest;
+  StreamSubscription<DeviceReading?>? _subscription;
+  DeviceReading? _latest;
   bool _isLoading = false;
   String? _errorMessage;
 
-  SensorReading? get latest => _latest;
+  DeviceReading? get latest => _latest;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get hasData => _latest != null;

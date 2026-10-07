@@ -59,12 +59,6 @@ class _WelcomeAuthScreenState extends State<WelcomeAuthScreen> {
     }
   }
 
-  void _comingSoon(String provider) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$provider sign-in is coming soon.')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isMobile = ResponsiveLayout.isMobile(context);
@@ -87,7 +81,6 @@ class _WelcomeAuthScreenState extends State<WelcomeAuthScreen> {
               onToggleTips: () => setState(() => _acceptsTips = !_acceptsTips),
               onToggleMode: _toggleMode,
               onSubmit: () => _submit(auth),
-              onSocial: _comingSoon,
             );
 
             if (isMobile) {
@@ -435,7 +428,6 @@ class _AuthForm extends StatelessWidget {
     required this.onToggleTips,
     required this.onToggleMode,
     required this.onSubmit,
-    required this.onSocial,
   });
 
   final GlobalKey<FormState> formKey;
@@ -451,7 +443,6 @@ class _AuthForm extends StatelessWidget {
   final VoidCallback onToggleTips;
   final VoidCallback onToggleMode;
   final VoidCallback onSubmit;
-  final ValueChanged<String> onSocial;
 
   @override
   Widget build(BuildContext context) {
@@ -472,7 +463,6 @@ class _AuthForm extends StatelessWidget {
           onToggleTips: onToggleTips,
           onToggleMode: onToggleMode,
           onSubmit: onSubmit,
-          onSocial: onSocial,
         ),
       ),
     );
@@ -493,7 +483,6 @@ class _FormBody extends StatelessWidget {
     required this.onToggleTips,
     required this.onToggleMode,
     required this.onSubmit,
-    required this.onSocial,
   });
 
   final bool showLogin;
@@ -508,7 +497,6 @@ class _FormBody extends StatelessWidget {
   final VoidCallback onToggleTips;
   final VoidCallback onToggleMode;
   final VoidCallback onSubmit;
-  final ValueChanged<String> onSocial;
 
   @override
   Widget build(BuildContext context) {
@@ -622,35 +610,6 @@ class _FormBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        Row(
-          children: const [
-            Expanded(child: Divider(color: AppColors.outlineVariant)),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14),
-              child: Text(
-                'or',
-                style: TextStyle(
-                  color: AppColors.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            Expanded(child: Divider(color: AppColors.outlineVariant)),
-          ],
-        ),
-        const SizedBox(height: 22),
-        _SocialButton(
-          label: 'Continue with Google',
-          icon: Icons.g_mobiledata_rounded,
-          onTap: () => onSocial('Google'),
-        ),
-        const SizedBox(height: 12),
-        _SocialButton(
-          label: 'Continue with Microsoft',
-          icon: Icons.window_rounded,
-          onTap: () => onSocial('Microsoft'),
-        ),
-        const SizedBox(height: 26),
         Center(
           child: Wrap(
             alignment: WrapAlignment.center,
@@ -773,34 +732,6 @@ class _TipsCheckbox extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SocialButton extends StatelessWidget {
-  const _SocialButton({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton.icon(
-        onPressed: onTap,
-        icon: Icon(icon, size: 22, color: AppColors.onSurface),
-        label: Text(label),
-        style: OutlinedButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          alignment: Alignment.center,
         ),
       ),
     );

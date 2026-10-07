@@ -1,40 +1,25 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:medcool/core/models/sensor_reading.dart';
+import 'package:firebase_database/firebase_database.dart';
+import 'package:medcool/core/models/device_reading.dart';
 
 abstract class ReadingsRepository {
-  Stream<SensorReading?> watchLatestReading();
-  Stream<List<SensorReading>> watchRecentReadings({int limit = 50});
+  /// Emits a fresh [DeviceReading] every time the device updates its data,
+  /// or null when nothing has been written yet.
+  Stream<DeviceReading?> watchLatestReading();
 }
 
-class FirestoreReadingsRepository implements ReadingsRepository {
-  FirestoreReadingsRepository(this._firestore);
+class RealtimeReadingsRepository implements ReadingsRepository {
+  RealtimeReadingsRepository(this._database);
 
-  final FirebaseFirestore _firestore;
+  final FirebaseDatabase _database;
 
-  CollectionReference<Map<String, dynamic>> get _collection =>
-      _firestore.collection('readings');
-
-  @override
-  Stream<SensorReading?> watchLatestReading() {
-    return _collection
-        .orderBy('timestampMs', descending: true)
-        .limit(1)
-        .snapshots()
-        .map((snap) {
-          if (snap.docs.isEmpty) return null;
-          return SensorReading.fromSnapshot(snap.docs.first);
-        });
-  }
+  static const String _path = 'medcool';
 
   @override
-  Stream<List<SensorReading>> watchRecentReadings({int limit = 50}) {
-    return _collection
-        .orderBy('timestampMs', descending: true)
-        .limit(limit)
-        .snapshots()
-        .map(
-          (snap) =>
-              snap.docs.map((d) => SensorReading.fromSnapshot(d)).toList(),
-        );
+  Stream<DeviceReading?> watchLatestReading() {
+    return _database.ref(_path).onValue.map((event) {
+      final value = event.snapshot.value;
+      if (value is! Map) return null;
+      return DeviceReading.fromMap(Map<String, dynamic>.from(value));
+    });
   }
 }

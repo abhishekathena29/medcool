@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:medcool/app/theme/app_theme.dart';
 import 'package:medcool/core/data/medicine_repository.dart';
@@ -32,6 +33,10 @@ Future<MedicineRepository> _createMedicineRepository() async {
   }
 }
 
+/// The device writes live readings here (not listed in firebase_options.dart).
+const _realtimeDatabaseUrl =
+    'https://medcool-946c0-default-rtdb.firebaseio.com';
+
 class MedCoolApp extends StatelessWidget {
   const MedCoolApp({
     super.key,
@@ -42,8 +47,8 @@ class MedCoolApp extends StatelessWidget {
 
   final MedicineRepository medicineRepository;
 
-  /// Optional override for the sensor-readings source. Production uses
-  /// Firestore; tests inject a fake so they don't need a live Firebase app.
+  /// Optional override for the sensor-readings source. Production uses the
+  /// Realtime Database; tests inject a fake so they don't need Firebase.
   final ReadingsRepository? readingsRepository;
   final AuthProvider? authProvider;
 
@@ -55,13 +60,15 @@ class MedCoolApp extends StatelessWidget {
         Provider<ReadingsRepository>(
           create: (_) =>
               readingsRepository ??
-              FirestoreReadingsRepository(FirebaseFirestore.instance),
+              RealtimeReadingsRepository(
+                FirebaseDatabase.instanceFor(
+                  app: Firebase.app(),
+                  databaseURL: _realtimeDatabaseUrl,
+                ),
+              ),
         ),
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => authProvider ?? AuthProvider(),
-        ),
-        ChangeNotifierProvider<AlertsProvider>(
-          create: (_) => AlertsProvider(),
         ),
         ChangeNotifierProvider<ReadingsProvider>(
           create: (context) =>
@@ -98,6 +105,22 @@ class MedCoolApp extends StatelessWidget {
               deviceName: auth.deviceName,
             );
             return inventory;
+          },
+        ),
+        // Alerts are derived from live readings + medicines, so they rebuild
+        // whenever either changes.
+        ChangeNotifierProxyProvider2<
+          ReadingsProvider,
+          DashboardProvider,
+          AlertsProvider
+        >(
+          create: (_) => AlertsProvider(),
+          update: (context, readings, dashboard, provider) {
+            return (provider ?? AlertsProvider())..update(
+              reading: readings.latest,
+              readingsError: readings.errorMessage,
+              medicines: dashboard.medicines,
+            );
           },
         ),
       ],

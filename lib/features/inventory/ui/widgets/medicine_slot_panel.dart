@@ -8,6 +8,58 @@ import 'package:provider/provider.dart';
 
 enum _PanelMode { list, form }
 
+/// Opens the compartment's medicines in a popup: a centred dialog on wide
+/// screens, a bottom sheet on phones.
+Future<void> showCompartmentSheet(
+  BuildContext context, {
+  required String slotId,
+  bool compact = false,
+}) {
+  Widget content(BuildContext context) => Consumer<InventoryProvider>(
+    builder: (context, provider, _) => MedicineSlotPanel(
+      slotId: slotId,
+      medicines: provider.medicinesForSlot(slotId),
+      compact: compact,
+    ),
+  );
+
+  if (compact) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(child: content(context)),
+      ),
+    );
+  }
+
+  return showDialog<void>(
+    context: context,
+    builder: (context) => Dialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      insetPadding: const EdgeInsets.all(24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: SingleChildScrollView(child: content(context)),
+      ),
+    ),
+  );
+}
+
+/// Display name for a compartment id.
+String compartmentTitle(String slotId) =>
+    slotId.startsWith('C') ? 'Cooling compartment' : 'Compartment $slotId';
+
 class MedicineSlotPanel extends StatefulWidget {
   const MedicineSlotPanel({
     super.key,
@@ -111,7 +163,13 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
     });
   }
 
+  void _close() => Navigator.of(context).maybePop();
+
   void _cancelForm() {
+    if (widget.medicines.isEmpty) {
+      _close();
+      return;
+    }
     setState(() {
       _editingId = null;
       _resetDraft();
@@ -208,10 +266,9 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
   // ---------------------------------------------------------------------------
   Widget _buildList(BuildContext context) {
     final medicines = widget.medicines;
-    return Container(
+    return Padding(
       key: ValueKey('list_${widget.slotId}_${medicines.length}'),
       padding: const EdgeInsets.all(24),
-      decoration: _panelDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -224,7 +281,7 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Compartment ${widget.slotId}',
+                      compartmentTitle(widget.slotId),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: AppColors.brandDark,
@@ -240,6 +297,11 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
                     ),
                   ],
                 ),
+              ),
+              IconButton(
+                tooltip: 'Close',
+                onPressed: _close,
+                icon: const Icon(Icons.close),
               ),
             ],
           ),
@@ -260,7 +322,7 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
             child: OutlinedButton.icon(
               onPressed: _startAdd,
               icon: const Icon(Icons.add),
-              label: const Text('Add another medicine'),
+              label: const Text('Add medicine'),
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.brandDark,
                 padding: const EdgeInsets.symmetric(vertical: 16),
@@ -284,10 +346,9 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
   Widget _buildForm(BuildContext context) {
     final isEditing = _editingId != null;
     final canCancel = widget.medicines.isNotEmpty;
-    return Container(
+    return Padding(
       key: ValueKey('form_${widget.slotId}_${_editingId ?? 'new'}'),
       padding: const EdgeInsets.all(24),
-      decoration: _panelDecoration(),
       child: Form(
         key: _formKey,
         child: Column(
@@ -302,9 +363,7 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isEditing
-                            ? 'Edit medicine'
-                            : 'Add medicine to ${widget.slotId}',
+                        isEditing ? 'Edit medicine' : 'Add medicine',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                           color: AppColors.brandDark,
@@ -312,9 +371,7 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        isEditing
-                            ? 'Update the details and save.'
-                            : 'Fill the details to store it on your device.',
+                        compartmentTitle(widget.slotId),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: AppColors.onSurfaceVariant,
                         ),
@@ -322,12 +379,11 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
                     ],
                   ),
                 ),
-                if (canCancel)
-                  IconButton(
-                    tooltip: 'Cancel',
-                    onPressed: _cancelForm,
-                    icon: const Icon(Icons.close),
-                  ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: _close,
+                  icon: const Icon(Icons.close),
+                ),
               ],
             ),
             const SizedBox(height: 20),
@@ -407,23 +463,20 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
             const SizedBox(height: 20),
             Row(
               children: [
-                if (canCancel) ...[
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _isSaving ? null : _cancelForm,
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                      ),
-                      child: const Text('Cancel'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                ],
                 Expanded(
-                  flex: canCancel ? 1 : 1,
+                  child: OutlinedButton(
+                    onPressed: _isSaving ? null : _cancelForm,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    child: Text(canCancel ? 'Back' : 'Cancel'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
                   child: ElevatedButton(
                     onPressed: _isSaving ? null : _submit,
                     style: ElevatedButton.styleFrom(
@@ -456,9 +509,7 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
 
   Widget _responsivePair(Widget a, Widget b) {
     if (widget.compact) {
-      return Column(
-        children: [a, const SizedBox(height: 14), b],
-      );
+      return Column(children: [a, const SizedBox(height: 14), b]);
     }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,23 +517,6 @@ class _MedicineSlotPanelState extends State<MedicineSlotPanel> {
         Expanded(child: a),
         const SizedBox(width: 14),
         Expanded(child: b),
-      ],
-    );
-  }
-
-  BoxDecoration _panelDecoration() {
-    return BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(28),
-      border: Border.all(
-        color: AppColors.outlineVariant.withValues(alpha: 0.25),
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.brandDark.withValues(alpha: 0.08),
-          blurRadius: 30,
-          offset: const Offset(0, 14),
-        ),
       ],
     );
   }
@@ -567,25 +601,24 @@ class _SlotBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isCooling = slotId.startsWith('C');
     return Container(
-      width: 48,
-      height: 48,
+      width: 44,
+      height: 44,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.brandDark, AppColors.brandMid],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
+        color: isCooling ? AppColors.zoneVLowSoft : AppColors.surfaceContainer,
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(
-        slotId,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-        ),
-      ),
+      child: isCooling
+          ? const Icon(Icons.ac_unit_rounded, color: AppColors.zoneVLow)
+          : Text(
+              slotId,
+              style: const TextStyle(
+                color: AppColors.onSurface,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
     );
   }
 }

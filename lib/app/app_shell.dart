@@ -18,6 +18,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _currentIndex = 0;
+  bool _navCollapsed = false;
 
   final _screens = const [
     DashboardScreen(),
@@ -41,6 +42,8 @@ class _AppShellState extends State<AppShell> {
       desktop: _DesktopShell(
         currentIndex: _currentIndex,
         onNavTap: _onNavTap,
+        navCollapsed: _navCollapsed,
+        onToggleNav: () => setState(() => _navCollapsed = !_navCollapsed),
         child: _screens[_currentIndex],
       ),
     );
@@ -76,26 +79,52 @@ class _DesktopShell extends StatelessWidget {
   const _DesktopShell({
     required this.currentIndex,
     required this.onNavTap,
+    required this.navCollapsed,
+    required this.onToggleNav,
     required this.child,
   });
 
   final int currentIndex;
   final ValueChanged<int> onNavTap;
+  final bool navCollapsed;
+  final VoidCallback onToggleNav;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    final navWidth = navCollapsed
+        ? SideNavBar.collapsedWidth
+        : SideNavBar.expandedWidth;
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Row(
+      body: Stack(
         children: [
-          SideNavBar(currentIndex: currentIndex, onTap: onNavTap),
-          Expanded(
-            child: Column(
-              children: [
-                const WebTopAppBar(),
-                Expanded(child: child),
-              ],
+          Row(
+            children: [
+              SideNavBar(
+                currentIndex: currentIndex,
+                onTap: onNavTap,
+                collapsed: navCollapsed,
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    const WebTopAppBar(),
+                    Expanded(child: child),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          // Handle straddling the nav's right edge.
+          AnimatedPositioned(
+            duration: SideNavBar.animationDuration,
+            curve: Curves.easeOutCubic,
+            left: navWidth - 12,
+            top: 32,
+            child: SideNavToggle(
+              collapsed: navCollapsed,
+              onPressed: onToggleNav,
             ),
           ),
         ],

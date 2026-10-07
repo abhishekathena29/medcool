@@ -1,33 +1,24 @@
 enum AlertSeverity { critical, warning, info }
 
+/// What an alert is about — used to pick its icon.
+enum AlertCategory { device, temperature, spoilage, expiry, stock }
+
 class AlertItem {
   final String id;
   final String title;
   final String description;
   final AlertSeverity severity;
-  final String timeAgo;
-  final String? actionLabel;
-  final bool isRead;
+  final AlertCategory category;
+
+  /// Short time hint, e.g. `Live`, `3d ago`, `in 12d`.
+  final String when;
 
   const AlertItem({
     required this.id,
     required this.title,
     required this.description,
     required this.severity,
-    required this.timeAgo,
-    this.actionLabel,
-    this.isRead = false,
+    required this.category,
+    required this.when,
   });
-
-  AlertItem copyWith({bool? isRead}) {
-    return AlertItem(
-      id: id,
-      title: title,
-      description: description,
-      severity: severity,
-      timeAgo: timeAgo,
-      actionLabel: actionLabel,
-      isRead: isRead ?? this.isRead,
-    );
-  }
 }

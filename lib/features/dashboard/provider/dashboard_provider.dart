@@ -32,22 +32,6 @@ class DashboardProvider extends ChangeNotifier {
   int get co2Ppm => 412 + (_medicines.length * 2);
   bool get isSystemOnline => _userId != null;
 
-  Map<String, String> get nextIntake {
-    final medicine = _medicines.isNotEmpty ? _medicines.first : null;
-    return {
-      'name': medicine?.name ?? 'No medicines added yet',
-      'dosage': medicine == null
-          ? 'Populate a compartment to start tracking'
-          : '${medicine.quantity} ${medicine.unitLabel ?? 'units'}',
-      'time': medicine == null
-          ? '--:--'
-          : 'Linked to ${medicine.compartmentId}',
-      'note': medicine == null
-          ? 'Choose a compartment in inventory and add a medicine.'
-          : 'Stored in ${medicine.compartmentId} on $deviceName',
-    };
-  }
-
   List<Map<String, dynamic>> get expiringSoon {
     final sorted = [..._medicines]
       ..sort((a, b) => a.expirationDate.compareTo(b.expirationDate));
@@ -62,12 +46,6 @@ class DashboardProvider extends ChangeNotifier {
         'icon': Icons.medication,
       };
     }).toList();
-  }
-
-  List<Medicine> get inventoryItems {
-    final items = [..._medicines];
-    items.sort((a, b) => a.compartmentId.compareTo(b.compartmentId));
-    return items.take(6).toList();
   }
 
   int get totalMedicines => _medicines.length;

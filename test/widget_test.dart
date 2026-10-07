@@ -31,9 +31,7 @@ void main() {
     Compartment slot(String id, CompartmentSection section) =>
         Compartment(slotId: id, state: SlotState.empty, section: section);
 
-    final cooling = [
-      for (var i = 1; i <= 3; i++) slot('C$i', CompartmentSection.cooling),
-    ];
+    final cooling = slot('C1', CompartmentSection.cooling);
     final normal = [
       for (var i = 1; i <= 9; i++) slot('N$i', CompartmentSection.normal),
     ];
@@ -48,9 +46,8 @@ void main() {
                 child: SizedBox(
                   width: width,
                   child: CompartmentSections(
-                    coolingSlots: cooling,
+                    cooling: cooling,
                     normalSlots: normal,
-                    coolingColumns: 1,
                     normalColumns: 3,
                     onSlotTap: (_) {},
                   ),
@@ -62,6 +59,33 @@ void main() {
       );
       await tester.pump();
       expect(tester.takeException(), isNull, reason: 'width=$width');
+    }
+
+    // Desktop usage: the grid must fit a bounded box without overflowing.
+    for (final size in [
+      const Size(600, 320),
+      const Size(900, 500),
+      const Size(1400, 700),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SizedBox.fromSize(
+                size: size,
+                child: CompartmentSections(
+                  cooling: cooling,
+                  normalSlots: normal,
+                  normalColumns: 3,
+                  onSlotTap: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: 'size=$size');
     }
   });
 }

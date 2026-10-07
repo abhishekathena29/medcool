@@ -369,8 +369,8 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// A stylised preview of the device: a small cooling column beside the 3×3
-/// ambient grid, with a couple of floating stat chips — echoing the product's
+/// A stylised preview of the device: one tall cooling compartment beside the
+/// 3×3 ambient grid, with a couple of floating stat chips — echoing the product's
 /// real compartment layout.
 class _DeviceVisual extends StatelessWidget {
   const _DeviceVisual();
@@ -424,34 +424,7 @@ class _DeviceVisual extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Cooling column
-                        Expanded(
-                          flex: 1,
-                          child: _MiniZone(
-                            count: 3,
-                            columns: 1,
-                            tint: AppColors.zoneVLowSoft,
-                            dot: AppColors.zoneVLow,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        // Ambient grid
-                        Expanded(
-                          flex: 3,
-                          child: _MiniZone(
-                            count: 9,
-                            columns: 3,
-                            tint: AppColors.surfaceContainer,
-                            dot: AppColors.outline,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  const Expanded(child: _MiniDevice(normalFlex: 3)),
                 ],
               ),
             ),
@@ -471,7 +444,7 @@ class _DeviceVisual extends StatelessWidget {
               child: _StatChip(
                 icon: Icons.grid_view_rounded,
                 label: 'Compartments',
-                value: '12 zones',
+                value: '10 boxes',
               ),
             ),
           ],
@@ -481,39 +454,79 @@ class _DeviceVisual extends StatelessWidget {
   }
 }
 
-class _MiniZone extends StatelessWidget {
-  const _MiniZone({
-    required this.count,
-    required this.columns,
-    required this.tint,
-    required this.dot,
-  });
+/// Miniature of the device layout: a single tall cooling compartment on the
+/// left and a 3×3 ambient grid on the right, rows aligned to the same height.
+class _MiniDevice extends StatelessWidget {
+  const _MiniDevice({required this.normalFlex, this.gap = 12});
 
-  final int count;
-  final int columns;
-  final Color tint;
-  final Color dot;
+  /// Width of the ambient grid relative to the cooling column.
+  final int normalFlex;
+  final double gap;
+
+  static const double _spacing = 8;
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      itemCount: count,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: columns,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        childAspectRatio: columns == 1 ? 0.82 : 1,
-      ),
-      itemBuilder: (context, i) {
-        return Container(
-          decoration: BoxDecoration(
-            color: tint,
-            borderRadius: BorderRadius.circular(12),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Expanded(
+          child: _MiniCell(
+            tint: AppColors.zoneVLowSoft,
+            dot: AppColors.zoneVLow,
+            icon: Icons.ac_unit_rounded,
           ),
-          padding: const EdgeInsets.all(7),
-          child: Align(
+        ),
+        SizedBox(width: gap),
+        Expanded(
+          flex: normalFlex,
+          child: Column(
+            children: [
+              for (var r = 0; r < 3; r++) ...[
+                if (r > 0) const SizedBox(height: _spacing),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var c = 0; c < 3; c++) ...[
+                        if (c > 0) const SizedBox(width: _spacing),
+                        const Expanded(
+                          child: _MiniCell(
+                            tint: AppColors.surfaceContainer,
+                            dot: AppColors.outline,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MiniCell extends StatelessWidget {
+  const _MiniCell({required this.tint, required this.dot, this.icon});
+
+  final Color tint;
+  final Color dot;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      padding: const EdgeInsets.all(7),
+      child: Stack(
+        children: [
+          Align(
             alignment: Alignment.topLeft,
             child: Container(
               width: 6,
@@ -521,8 +534,12 @@ class _MiniZone extends StatelessWidget {
               decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
             ),
           ),
-        );
-      },
+          if (icon != null)
+            Center(
+              child: Icon(icon, size: 22, color: dot.withValues(alpha: 0.6)),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -621,7 +638,7 @@ class _TrustStrip extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: const [
               _TrustStat(value: '±0.5°C', label: 'Cooling accuracy'),
-              _TrustStat(value: '12', label: 'Smart compartments'),
+              _TrustStat(value: '10', label: 'Smart compartments'),
               _TrustStat(value: '24/7', label: 'Live monitoring'),
               _TrustStat(value: 'Auto', label: 'Device pairing'),
             ],
@@ -820,31 +837,9 @@ class _ZonePreviewCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          SizedBox(
+          const SizedBox(
             height: 220,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: const [
-                Expanded(
-                  child: _MiniZone(
-                    count: 3,
-                    columns: 1,
-                    tint: AppColors.zoneVLowSoft,
-                    dot: AppColors.zoneVLow,
-                  ),
-                ),
-                SizedBox(width: 14),
-                Expanded(
-                  flex: 2,
-                  child: _MiniZone(
-                    count: 9,
-                    columns: 3,
-                    tint: AppColors.surfaceContainer,
-                    dot: AppColors.outline,
-                  ),
-                ),
-              ],
-            ),
+            child: _MiniDevice(normalFlex: 2, gap: 14),
           ),
         ],
       ),
